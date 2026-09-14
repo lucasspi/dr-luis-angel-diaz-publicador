@@ -95,6 +95,12 @@ export async function listarPublicaciones(repoPath: string): Promise<Publicacion
   }
 
   const temas = await leerTemas(repoPath)
+  let conEn = new Set<string>()
+  try {
+    conEn = new Set(await readdir(path.join(dir, 'en')))
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+  }
   // La URL sale del catálogo, igual que en el sitio: derivarla del nombre del
   // archivo por segunda vez sería otra fuente que puede discrepar.
   const porArchivo = new Map((await leerCatalogo(repoPath)).map((r) => [r.archivo, r]))
@@ -125,7 +131,7 @@ export async function listarPublicaciones(repoPath: string): Promise<Publicacion
         thumbUrl: urlImagen(imagen),
         url: `${BASE_URL}/${slug}`,
         archivo,
-        idiomas: conPt.has(archivo) ? ['es', 'pt'] : ['es']
+        idiomas: ['es', ...(conPt.has(archivo) ? ['pt'] : []), ...(conEn.has(archivo) ? ['en'] : [])]
       })
     } catch {
       // un .md malformado no debe tumbar la lista entera

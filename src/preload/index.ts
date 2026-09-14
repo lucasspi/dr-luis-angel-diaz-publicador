@@ -87,7 +87,7 @@ export interface Publicacion {
   thumbUrl: string
   url: string
   archivo: string
-  /** 'es' siempre; 'pt' cuando la reflexión tiene versión en portugués. */
+  /** 'es' siempre; 'pt' y 'en' cuando existen las traducciones. */
   idiomas: string[]
 }
 

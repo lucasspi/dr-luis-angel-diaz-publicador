@@ -31,14 +31,16 @@ export interface DatosPost {
     resumen: string
     cuerpo_markdown: string
   }
+  en?: DatosPost['pt']
 }
 
 export const DIR_PT = path.join('content', 'posts', 'pt')
+export const DIR_EN = path.join('content', 'posts', 'en')
 
 export async function escribirPost(
   repoPath: string,
   datos: DatosPost
-): Promise<{ mdPath: string; mdPathPt: string | null; slug: string }> {
+): Promise<{ mdPath: string; mdPathPt: string | null; mdPathEn: string | null; slug: string }> {
   const nombreArchivo = `${datos.fecha}-${datos.slug}.md`
   const mdPath = path.join(repoPath, 'content', 'posts', nombreArchivo)
 
@@ -64,19 +66,22 @@ export async function escribirPost(
   await mkdir(path.dirname(mdPath), { recursive: true })
   await writeFile(mdPath, contenido, 'utf-8')
 
-  let mdPathPt: string | null = null
-  if (datos.pt) {
+  const traducciones: Record<'pt' | 'en', string | null> = { pt: null, en: null }
+  for (const idioma of ['pt', 'en'] as const) {
+    const texto = datos[idioma]
+    if (!texto) continue
     const frontmatterPt: Record<string, unknown> = {
-      titulo: datos.pt.titulo,
-      resumen: datos.pt.resumen
+      titulo: texto.titulo,
+      resumen: texto.resumen
     }
-    if (datos.pt.versiculo) frontmatterPt.versiculo = datos.pt.versiculo
-    mdPathPt = path.join(repoPath, DIR_PT, nombreArchivo)
+    if (texto.versiculo) frontmatterPt.versiculo = texto.versiculo
+    const mdPathPt = path.join(repoPath, idioma === 'pt' ? DIR_PT : DIR_EN, nombreArchivo)
     await mkdir(path.dirname(mdPathPt), { recursive: true })
-    await writeFile(mdPathPt, matter.stringify(`${datos.pt.cuerpo_markdown.trim()}\n`, frontmatterPt), 'utf-8')
+    await writeFile(mdPathPt, matter.stringify(`${texto.cuerpo_markdown.trim()}\n`, frontmatterPt), 'utf-8')
+    traducciones[idioma] = mdPathPt
   }
 
-  return { mdPath, mdPathPt, slug: datos.slug }
+  return { mdPath, mdPathPt: traducciones.pt, mdPathEn: traducciones.en, slug: datos.slug }
 }
 
 async function existe(p: string): Promise<boolean> {

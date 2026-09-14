@@ -122,6 +122,11 @@ export default function Publicaciones(): JSX.Element {
                 <Tag style={{ marginInlineEnd: 0 }}>PT</Tag>
               </Tooltip>
             )}
+            {p.idiomas.includes('en') && (
+              <Tooltip title="También en inglés (drluisangeldiaz.com/en/…)">
+                <Tag style={{ marginInlineEnd: 0 }}>EN</Tag>
+              </Tooltip>
+            )}
           </Space>
         </Tooltip>
       )

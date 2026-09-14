@@ -1,5 +1,11 @@
 # Cambios
 
+## 0.6.0
+
+- Cada reflexión nueva se publica en español, portugués e inglés, con el mismo slug, fecha e imagen.
+- La lista de publicaciones muestra las versiones PT y EN; al borrar una reflexión también se eliminan ambas traducciones.
+- En macOS, la instalación de una actualización se ofrece después de que el sistema termine de validarla.
+
 ## 0.5.0
 
 - Cada reflexión nueva se publica también en portugués: Codex devuelve las dos versiones en la misma pasada y la portuguesa va a `content/posts/pt/` (el sitio la sirve en `/pt/<slug>` cuando esté actualizado).

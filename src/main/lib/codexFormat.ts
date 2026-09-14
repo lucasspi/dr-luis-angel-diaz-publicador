@@ -21,6 +21,7 @@ export interface ReflexionFormateada {
   cuerpo_markdown: string
   image_prompt: string
   pt: ReflexionPt
+  en: ReflexionPt
 }
 
 const CAMPOS_REQUERIDOS = ['titulo', 'resumen', 'slug', 'cuerpo_markdown', 'image_prompt'] as const
@@ -50,6 +51,17 @@ const OUTPUT_SCHEMA = {
     slug: { type: 'string' },
     cuerpo_markdown: { type: 'string' },
     image_prompt: { type: 'string' },
+    en: {
+      type: 'object',
+      properties: {
+        titulo: { type: 'string' },
+        versiculo: { type: 'string' },
+        resumen: { type: 'string' },
+        cuerpo_markdown: { type: 'string' }
+      },
+      required: ['titulo', 'versiculo', 'resumen', 'cuerpo_markdown'],
+      additionalProperties: false
+    },
     pt: {
       type: 'object',
       properties: {
@@ -62,7 +74,7 @@ const OUTPUT_SCHEMA = {
       additionalProperties: false
     }
   },
-  required: ['titulo', 'versiculo', 'resumen', 'slug', 'cuerpo_markdown', 'image_prompt', 'pt'],
+  required: ['titulo', 'versiculo', 'resumen', 'slug', 'cuerpo_markdown', 'image_prompt', 'pt', 'en'],
   additionalProperties: false
 }
 
@@ -77,6 +89,8 @@ Tu tarea:
 5. Genera un "slug": el título en minúsculas, sin tildes ni caracteres especiales, con guiones en vez de espacios (ej: "un-corazon-disponible").
 6. Escribe un "image_prompt": descripción en inglés de una imagen 16:9 que acompañe la reflexión — tono de luz suave y esperanza, sin rostros reconocibles, sin texto en la imagen.
 7. Escribe el objeto "pt": la MISMA reflexión en portugués de Brasil, con "titulo", "versiculo", "resumen" y "cuerpo_markdown". Es una traducción fiel del texto final en español que escribiste en el punto 1 — misma estructura, mismos encabezados, mismas citas, nada añadido ni quitado. Natural y cuidado, como lo escribiría un pastor brasileño; sin portuñol. Las citas bíblicas van con el texto de la Nova Versão Internacional (NVI) en portugués cuando lo conozcas con seguridad; si no, tradúcelas fielmente desde el español. La referencia ("versiculo") va con el nombre del libro en portugués (ej: "João 6:37", "Filipenses 4:6-7"); si en español quedó vacía, en portugués también. El "resumen" en portugués también tiene menos de 160 caracteres. El título en portugués tampoco lleva numeración de serie.
+
+8. Escribe el objeto "en": la MISMA reflexión en inglés natural, con "titulo", "versiculo", "resumen" y "cuerpo_markdown". Traduce fielmente el texto final español completo: misma estructura, encabezados, citas y oración, sin añadir ni quitar contenido. Traduce las citas bíblicas desde el español sin atribuirlas a otra edición de la Biblia. Usa los nombres ingleses de los libros bíblicos en "versiculo" y en el cuerpo. Si "versiculo" está vacío en español, también queda vacío en inglés. El resumen debe tener menos de 160 caracteres y el título no lleva numeración de serie.
 
 Tu respuesta final (el último mensaje) debe ser únicamente el JSON con esos campos, siguiendo exactamente el schema dado. No crees ni escribas ningún archivo tú mismo: la respuesta se guarda sola en output.json.`
 
@@ -101,22 +115,25 @@ export async function formatearConCodex(textoBruto: string): Promise<ReflexionFo
       throw new Error('La reflexión generada quedó demasiado corta — parece una respuesta incompleta. Intenta de nuevo.')
     }
 
-    if (!parsed.pt || typeof parsed.pt !== 'object') {
-      throw new Error('Codex no completó la versión en portugués ("pt"). Intenta de nuevo.')
-    }
-    for (const campo of CAMPOS_REQUERIDOS_PT) {
-      if (!parsed.pt[campo]) {
-        throw new Error(`Codex no completó el campo "pt.${campo}" de la versión en portugués. Intenta de nuevo.`)
+    for (const idioma of ['pt', 'en'] as const) {
+      const traduccion = parsed[idioma]
+      if (!traduccion || typeof traduccion !== 'object') {
+        throw new Error(`Codex no completó la versión "${idioma}". Intenta de nuevo.`)
       }
-    }
-    if (parsed.pt.cuerpo_markdown.length < 200) {
-      throw new Error('La versión en portugués quedó demasiado corta — parece una respuesta incompleta. Intenta de nuevo.')
+      for (const campo of CAMPOS_REQUERIDOS_PT) {
+        if (typeof traduccion[campo] !== 'string' || !traduccion[campo].trim()) {
+          throw new Error(`Codex no completó el campo "${idioma}.${campo}". Intenta de nuevo.`)
+        }
+      }
+      if (traduccion.cuerpo_markdown.length < 200) {
+        throw new Error(`La versión "${idioma}" quedó demasiado corta. Intenta de nuevo.`)
+      }
+      traduccion.titulo = quitarPrefijoSerie(traduccion.titulo)
+      traduccion.versiculo = typeof traduccion.versiculo === 'string' ? traduccion.versiculo.trim() : ''
     }
 
     parsed.titulo = quitarPrefijoSerie(parsed.titulo)
     parsed.slug = quitarPrefijoSerieDeSlug(parsed.slug)
-    parsed.pt.titulo = quitarPrefijoSerie(parsed.pt.titulo)
-    parsed.pt.versiculo = typeof parsed.pt.versiculo === 'string' ? parsed.pt.versiculo.trim() : ''
 
     return parsed
   } finally {

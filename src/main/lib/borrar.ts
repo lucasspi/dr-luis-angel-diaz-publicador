@@ -62,7 +62,7 @@ export async function borrarPublicacion(
   const borrarImagen = imagen !== '' && compartidaCon.length === 0
   // La versión en portugués (content/posts/pt/<mismo nombre>) se va con ella;
   // --ignore-unmatch cubre las reflexiones que nunca la tuvieron.
-  const aQuitar = [path.join('content', 'posts', archivo), path.join(DIR_PT, archivo)]
+  const aQuitar = [path.join('content', 'posts', archivo), path.join(DIR_PT, archivo), path.join('content', 'posts', 'en', archivo)]
   if (borrarImagen) aQuitar.push(path.join('public', imagen.replace(/^\//, '')))
 
   // --ignore-unmatch: si la portada ya no estaba en disco, el borrado del .md
