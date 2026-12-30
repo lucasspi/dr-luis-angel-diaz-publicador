@@ -1,5 +1,10 @@
 # Cambios
 
+## 0.6.1
+
+- Cuando OpenAI retira el modelo que usa Codex, la app prueba sola con el sustituto y, si tampoco está, con el que Codex recomienda. Antes fallaban todas las reflexiones con «Codex falló (código 1)».
+- Si no hay ningún modelo disponible, el mensaje dice que hay que actualizar Codex.
+
 ## 0.6.0
 
 - Cada reflexión nueva se publica en español, portugués e inglés, con el mismo slug, fecha e imagen.

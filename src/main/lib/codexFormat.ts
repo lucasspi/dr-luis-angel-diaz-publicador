@@ -195,7 +195,41 @@ function resolverCodex(): string {
   return 'codex'
 }
 
-function runCodex(cwd: string, prompt: string): Promise<void> {
+// La app no elige modelo: vale el que tenga el Codex de este Mac
+// (~/.codex/config.toml). Cuando OpenAI retira ese modelo, Codex responde 400 y
+// no publica nada, así que se prueba en orden: lo configurado, el sustituto
+// oficial de gpt-5.6-terra y, por último, el que Codex recomiende a la cuenta.
+const OPCIONES_MODELO: readonly (readonly string[])[] = [
+  [],
+  ['--model', 'gpt-6.1-terra'],
+  ['--ignore-user-config']
+]
+
+// Recuerda la opción que funcionó para no repetir el fallo en cada documento.
+let opcionModelo = 0
+
+class ModeloNoDisponibleError extends Error {}
+
+function esModeloNoDisponible(stderr: string): boolean {
+  return /model_not_found|model_not_in_accessible_catalog|model is not supported when using codex|requires a newer version of codex/i.test(stderr)
+}
+
+async function runCodex(cwd: string, prompt: string): Promise<void> {
+  for (let i = opcionModelo; i < OPCIONES_MODELO.length; i++) {
+    try {
+      await ejecutarCodex(cwd, prompt, OPCIONES_MODELO[i])
+      opcionModelo = i
+      return
+    } catch (e) {
+      if (!(e instanceof ModeloNoDisponibleError)) throw e
+      console.error('[codex] modelo no disponible', OPCIONES_MODELO[i], e.message)
+    }
+  }
+  opcionModelo = 0
+  throw new Error('El modelo de Codex configurado en este Mac ya no está disponible. Hay que actualizar Codex: contacta a Lucas.')
+}
+
+function ejecutarCodex(cwd: string, prompt: string, argsModelo: readonly string[]): Promise<void> {
   return new Promise((resolvePromise, reject) => {
     const child = spawn(
       resolverCodex(),
@@ -210,6 +244,7 @@ function runCodex(cwd: string, prompt: string): Promise<void> {
         'schema.json',
         '-o',
         'output.json',
+        ...argsModelo,
         prompt
       ],
       // stdin en 'ignore': con un pipe abierto, codex espera un EOF que nunca
@@ -231,6 +266,10 @@ function runCodex(cwd: string, prompt: string): Promise<void> {
     child.on('close', (code) => {
       if (code === 0) {
         resolvePromise()
+        return
+      }
+      if (esModeloNoDisponible(stderr)) {
+        reject(new ModeloNoDisponibleError(stderr.slice(-500)))
         return
       }
       const lower = stderr.toLowerCase()
